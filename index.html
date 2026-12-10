@@ -1,0 +1,2042 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BharatYatra — Maharashtra Intercity Cab & Round-Trip Booking Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              heading: ['"Plus Jakarta Sans"', 'sans-serif'],
+              sans: ['"DM Sans"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
+            },
+          },
+        },
+      };
+    </script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      body {
+        background-color: #f8fafc;
+        color: #0f172a;
+        font-family: 'DM Sans', sans-serif;
+      }
+      h1, h2, h3, h4, .font-heading {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        letter-spacing: -0.025em;
+      }
+      .tabular-inr {
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useMemo, useEffect } = React;
+
+      const MERCHANT_UPI_ID = "avhadr56@ybl";
+      const MERCHANT_NAME = "BharatYatra Cabs";
+      const COMPULSORY_DRIVER_ALLOWANCE_EXTRA = 419;
+      const DIESEL_EXTRA_PER_KM = 1;
+
+      const CITIES = [
+        "Mumbai",
+        "Nashik",
+        "Pune",
+        "Kolhapur",
+        "Nagpur",
+        "Chhatrapati Sambhajinagar",
+        "Shirdi",
+        "Solapur",
+        "Satara",
+        "Mahabaleshwar",
+        "Lonavala",
+        "Alibaug",
+        "Amravati",
+        "Jalgaon",
+        "Ahilyanagar",
+        "Ratnagiri",
+      ];
+
+      const ROUTE_DISTANCES = {
+        "Mumbai-Pune": 150,
+        "Pune-Mumbai": 150,
+        "Mumbai-Nashik": 168,
+        "Nashik-Mumbai": 168,
+        "Pune-Nashik": 212,
+        "Nashik-Pune": 212,
+        "Mumbai-Kolhapur": 380,
+        "Kolhapur-Mumbai": 380,
+        "Pune-Kolhapur": 235,
+        "Kolhapur-Pune": 235,
+        "Nashik-Kolhapur": 440,
+        "Kolhapur-Nashik": 440,
+        "Mumbai-Nagpur": 820,
+        "Nagpur-Mumbai": 820,
+        "Pune-Nagpur": 715,
+        "Nagpur-Pune": 715,
+        "Nashik-Nagpur": 680,
+        "Nagpur-Nashik": 680,
+        "Kolhapur-Nagpur": 945,
+        "Nagpur-Kolhapur": 945,
+        "Mumbai-Chhatrapati Sambhajinagar": 335,
+        "Chhatrapati Sambhajinagar-Mumbai": 335,
+        "Pune-Chhatrapati Sambhajinagar": 235,
+        "Chhatrapati Sambhajinagar-Pune": 235,
+        "Nashik-Chhatrapati Sambhajinagar": 185,
+        "Chhatrapati Sambhajinagar-Nashik": 185,
+        "Nagpur-Chhatrapati Sambhajinagar": 470,
+        "Chhatrapati Sambhajinagar-Nagpur": 470,
+        "Mumbai-Shirdi": 240,
+        "Shirdi-Mumbai": 240,
+        "Pune-Shirdi": 185,
+        "Shirdi-Pune": 185,
+        "Nashik-Shirdi": 90,
+        "Shirdi-Nashik": 90,
+        "Mumbai-Lonavala": 85,
+        "Lonavala-Mumbai": 85,
+        "Pune-Lonavala": 65,
+        "Lonavala-Pune": 65,
+        "Mumbai-Mahabaleshwar": 265,
+        "Mahabaleshwar-Mumbai": 265,
+        "Pune-Mahabaleshwar": 120,
+        "Mahabaleshwar-Pune": 120,
+        "Pune-Satara": 115,
+        "Satara-Pune": 115,
+        "Satara-Kolhapur": 125,
+        "Kolhapur-Satara": 125,
+        "Pune-Solapur": 255,
+        "Solapur-Pune": 255,
+        "Solapur-Kolhapur": 185,
+        "Kolhapur-Solapur": 185,
+        "Mumbai-Alibaug": 95,
+        "Alibaug-Mumbai": 95,
+        "Pune-Alibaug": 170,
+        "Alibaug-Pune": 170,
+        "Mumbai-Ratnagiri": 330,
+        "Ratnagiri-Mumbai": 330,
+        "Kolhapur-Ratnagiri": 135,
+        "Ratnagiri-Kolhapur": 135,
+        "Nagpur-Amravati": 155,
+        "Amravati-Nagpur": 155,
+        "Nashik-Jalgaon": 255,
+        "Jalgaon-Nashik": 255,
+        "Nashik-Ahilyanagar": 155,
+        "Ahilyanagar-Nashik": 155,
+        "Pune-Ahilyanagar": 120,
+        "Ahilyanagar-Pune": 120,
+      };
+
+      const POPULAR_CORRIDORS = [
+        { from: "Mumbai", to: "Pune", km: 150, tag: "Expressway" },
+        { from: "Mumbai", to: "Nashik", km: 168, tag: "Kasara Ghat" },
+        { from: "Pune", to: "Kolhapur", km: 235, tag: "NH-48" },
+        { from: "Mumbai", to: "Kolhapur", km: 380, tag: "NH-48" },
+        { from: "Nashik", to: "Shirdi", km: 90, tag: "Darshan Route" },
+        { from: "Nagpur", to: "Chhatrapati Sambhajinagar", km: 470, tag: "Samruddhi" },
+      ];
+
+      const FLEET = [
+        {
+          id: "hatchback",
+          name: "Hatchback",
+          models: "WagonR / Swift / Celerio",
+          seats: 4,
+          bags: 2,
+          perKm: 12,
+          driverAllowance: 250,
+          tollMultiplier: 1.0,
+          badge: "Best Value",
+          image:
+            "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=900&q=80",
+          fallbackImage:
+            "https://images.unsplash.com/photo-1572401611152-cf63d874b019?auto=format&fit=crop&w=800&q=80",
+        },
+        {
+          id: "sedan",
+          name: "Sedan",
+          models: "Swift Dzire / Etios / Aura",
+          seats: 4,
+          bags: 3,
+          perKm: 14,
+          driverAllowance: 300,
+          tollMultiplier: 1.0,
+          badge: "Most Booked",
+          image:
+            "https://images.unsplash.com/photo-1550355291-bbee0aa78ea7?auto=format&fit=crop&w=900&q=80",
+          fallbackImage:
+            "https://images.unsplash.com/photo-1596829568009-bc436aac1b63?auto=format&fit=crop&w=800&q=80",
+        },
+        {
+          id: "suv",
+          name: "SUV",
+          models: "Ertiga / Innova Crysta",
+          seats: 7,
+          bags: 4,
+          perKm: 19,
+          driverAllowance: 350,
+          tollMultiplier: 1.35,
+          badge: "Family Comfort",
+          image:
+            "https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=900&q=80",
+          fallbackImage:
+            "https://images.unsplash.com/photo-1559385072-5adb2c4fc83f?auto=format&fit=crop&w=800&q=80",
+        },
+        {
+          id: "tempo",
+          name: "Tempo Traveller",
+          models: "Force Urbania / 14-Seater AC",
+          seats: 14,
+          bags: 10,
+          perKm: 27,
+          driverAllowance: 500,
+          tollMultiplier: 1.75,
+          badge: "Group Special",
+          image:
+            "https://images.pexels.com/photos/16155546/pexels-photo-16155546.jpeg?auto=compress&cs=tinysrgb&w=900",
+          fallbackImage:
+            "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=900&q=80",
+        },
+      ];
+
+      const INITIAL_LEADS = [
+        {
+          id: "BY-2026-8891",
+          customerName: "Rohan Deshmukh",
+          phone: "+91 98230 44120",
+          tripType: "One-Way",
+          from: "Mumbai",
+          to: "Pune",
+          pickupDate: "2026-12-12",
+          bookingTime: "10:30",
+          returnDate: "",
+          vehicle: "Sedan",
+          fuelType: "CNG",
+          baseFare: 2550,
+          tollCharges: 300,
+          extraCharges: 419,
+          totalFare: 3269,
+          advancePaid: 500,
+          status: "Advance Paid",
+          upiRef: "UTR63491827410",
+          driverName: "",
+          driverPhone: "",
+          cabNumber: "",
+          notes: "CNG ₹15/km + Expressway toll + compulsory ₹419 driver allowance extra.",
+        },
+        {
+          id: "BY-2026-8892",
+          customerName: "Sneha Kulkarni",
+          phone: "+91 97654 11908",
+          tripType: "Round-Trip",
+          from: "Pune",
+          to: "Kolhapur",
+          pickupDate: "2026-12-14",
+          bookingTime: "08:00",
+          returnDate: "2026-12-16",
+          vehicle: "SUV",
+          fuelType: "Diesel",
+          baseFare: 11500,
+          tollCharges: 1120,
+          extraCharges: 419,
+          totalFare: 13039,
+          advancePaid: 2608,
+          status: "Cab Assigned",
+          upiRef: "UTR63491829901",
+          driverName: "Santosh Pawar",
+          driverPhone: "+91 98220 55112",
+          cabNumber: "MH 12 RT 4491",
+          notes: "Diesel ₹21/km Innova Crysta + compulsory ₹419 driver allowance extra.",
+        },
+        {
+          id: "BY-2026-8893",
+          customerName: "Vikramaditya Joshi",
+          phone: "+91 98111 70234",
+          tripType: "One-Way",
+          from: "Nashik",
+          to: "Nagpur",
+          pickupDate: "2026-12-15",
+          bookingTime: "16:15",
+          returnDate: "",
+          vehicle: "Hatchback",
+          fuelType: "CNG",
+          baseFare: 9090,
+          tollCharges: 850,
+          extraCharges: 419,
+          totalFare: 10359,
+          advancePaid: 0,
+          status: "New Lead",
+          upiRef: "Pending",
+          driverName: "",
+          driverPhone: "",
+          cabNumber: "",
+          notes: "CNG ₹13/km + NH highway tolls + compulsory ₹419 driver allowance extra.",
+        },
+      ];
+
+      const formatINR = (num) =>
+        new Intl.NumberFormat("en-IN", {
+          style: "currency",
+          currency: "INR",
+          maximumFractionDigits: 0,
+        }).format(Math.round(num));
+
+      function App() {
+        const [view, setView] = useState("customer");
+        const [isAdminAuthed, setIsAdminAuthed] = useState(false);
+
+        const [tripType, setTripType] = useState("One-Way");
+        const [fromCity, setFromCity] = useState("Mumbai");
+        const [toCity, setToCity] = useState("Pune");
+        const [pickupDate, setPickupDate] = useState("2026-12-12");
+        const [returnDate, setReturnDate] = useState("2026-12-14");
+        const [selectedVehicle, setSelectedVehicle] = useState(FLEET[1]);
+
+        // Fuel Type: "CNG" (normal rate) or "Diesel" (+₹1/km)
+        const [fuelType, setFuelType] = useState("CNG");
+
+        // Highway Tolls toggle + Compulsory ₹419 Driver Allowance Extra (no add-ons)
+        const [includeTolls, setIncludeTolls] = useState(true);
+
+        const [checkoutOpen, setCheckoutOpen] = useState(false);
+        const [advanceMode, setAdvanceMode] = useState("flat500");
+        const [customerName, setCustomerName] = useState("");
+        const [customerPhone, setCustomerPhone] = useState("");
+        const [utrInput, setUtrInput] = useState("");
+        const [utrError, setUtrError] = useState("");
+        const [copiedUpi, setCopiedUpi] = useState(false);
+        const [confirmedBooking, setConfirmedBooking] = useState(null);
+
+        const [leads, setLeads] = useState(() => {
+          try {
+            const saved = localStorage.getItem("bharatyatra_mh_leads_v13");
+            return saved ? JSON.parse(saved) : INITIAL_LEADS;
+          } catch {
+            return INITIAL_LEADS;
+          }
+        });
+
+        useEffect(() => {
+          try {
+            localStorage.setItem("bharatyatra_mh_leads_v13", JSON.stringify(leads));
+          } catch {}
+        }, [leads]);
+
+        const [adminUsername, setAdminUsername] = useState("");
+        const [adminPass, setAdminPass] = useState("");
+        const [loginError, setLoginError] = useState("");
+        const [assigningLead, setAssigningLead] = useState(null);
+        const [driverNameDraft, setDriverNameDraft] = useState("");
+        const [driverPhoneDraft, setDriverPhoneDraft] = useState("");
+        const [cabNumberDraft, setCabNumberDraft] = useState("");
+        const [driverAssignError, setDriverAssignError] = useState("");
+        const [smsToast, setSmsToast] = useState(null);
+        const [searchQuery, setSearchQuery] = useState("");
+        const [statusFilter, setStatusFilter] = useState("All");
+        const [tripFilter, setTripFilter] = useState("All");
+        const [dateFilter, setDateFilter] = useState("");
+        const [timeFilter, setTimeFilter] = useState("All");
+                const [editingNoteLead, setEditingNoteLead] = useState(null);
+        const [noteDraft, setNoteDraft] = useState("");
+        const [deletingLead, setDeletingLead] = useState(null);
+
+        const getEffectivePerKm = (vehicle) =>
+          vehicle.perKm + (fuelType === "Diesel" ? DIESEL_EXTRA_PER_KM : 0);
+
+        const extraChargesTotal = COMPULSORY_DRIVER_ALLOWANCE_EXTRA;
+
+        const tripMetrics = useMemo(() => {
+          if (fromCity === toCity) {
+            return { distanceKm: 80, days: 1, billedKm: 80, baseToll: 120 };
+          }
+          const key = `${fromCity}-${toCity}`;
+          const oneWayKm = ROUTE_DISTANCES[key] || 240;
+
+          if (tripType === "One-Way") {
+            const baseToll = Math.max(120, Math.round(oneWayKm * 1.9));
+            return { distanceKm: oneWayKm, days: 1, billedKm: oneWayKm, baseToll };
+          }
+
+          const start = new Date(pickupDate);
+          const end = new Date(returnDate);
+          const diffDays = Math.max(
+            1,
+            Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1
+          );
+          const actualRoundKm = oneWayKm * 2;
+          const minKmRule = diffDays * 250;
+          const billedKm = Math.max(actualRoundKm, minKmRule);
+          const baseToll = Math.max(220, Math.round(actualRoundKm * 1.75));
+
+          return { distanceKm: actualRoundKm, days: diffDays, billedKm, baseToll };
+        }, [fromCity, toCity, tripType, pickupDate, returnDate]);
+
+        const calculateFare = (vehicle) => {
+          const effectivePerKm = getEffectivePerKm(vehicle);
+          const base = tripMetrics.billedKm * effectivePerKm;
+          const allowance = vehicle.driverAllowance * tripMetrics.days;
+          const baseFare = base + allowance;
+          const tollAmount = includeTolls
+            ? Math.round(tripMetrics.baseToll * vehicle.tollMultiplier)
+            : 0;
+          const total = baseFare + tollAmount + extraChargesTotal;
+          const mmtFare = Math.round(total * 1.18);
+          const goibiboFare = Math.round(total * 1.15);
+          const olaFare = Math.round(total * 1.22);
+          return {
+            effectivePerKm,
+            baseFare,
+            tollAmount,
+            extraAmount: extraChargesTotal,
+            total,
+            mmtFare,
+            goibiboFare,
+            olaFare,
+            savings: mmtFare - total,
+          };
+        };
+
+        const activePricing = calculateFare(selectedVehicle);
+        const advanceAmount =
+          advanceMode === "flat500"
+            ? 500
+            : Math.max(500, Math.round(activePricing.total * 0.2));
+        const balanceToDriver = Math.max(0, activePricing.total - advanceAmount);
+
+        const upiDeepLink = `upi://pay?pa=${encodeURIComponent(
+          MERCHANT_UPI_ID
+        )}&pn=${encodeURIComponent(
+          MERCHANT_NAME
+        )}&am=${advanceAmount}&cu=INR&tn=${encodeURIComponent(
+          `MH Cab ${fromCity} to ${toCity}`
+        )}`;
+
+        const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(
+          upiDeepLink
+        )}`;
+
+        const handleCopyUpi = () => {
+          navigator.clipboard?.writeText(MERCHANT_UPI_ID);
+          setCopiedUpi(true);
+          setTimeout(() => setCopiedUpi(false), 2000);
+        };
+
+        const handleConfirmBooking = (e) => {
+          e.preventDefault();
+          const cleanUtr = utrInput.trim();
+          if (!customerName.trim() || !customerPhone.trim()) return;
+          if (!cleanUtr || cleanUtr.length < 6) {
+            setUtrError("Payment UTR / reference number is mandatory (min 6 characters).");
+            return;
+          }
+          setUtrError("");
+
+          const newId = `BY-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+
+          const newLead = {
+            id: newId,
+            customerName: customerName.trim(),
+            phone: customerPhone.trim(),
+            tripType,
+            from: fromCity,
+            to: toCity,
+            pickupDate,
+            returnDate: tripType === "Round-Trip" ? returnDate : "",
+            vehicle: selectedVehicle.name,
+            fuelType,
+            baseFare: activePricing.baseFare,
+            tollCharges: activePricing.tollAmount,
+            extraCharges: activePricing.extraAmount,
+            totalFare: activePricing.total,
+            advancePaid: advanceAmount,
+            status: "Advance Paid",
+            upiRef: cleanUtr,
+            notes: `Fuel: ${fuelType} (₹${activePricing.effectivePerKm}/km) | Tolls: ${formatINR(
+              activePricing.tollAmount
+            )} | Compulsory Driver Allowance Extra: ₹${COMPULSORY_DRIVER_ALLOWANCE_EXTRA} | Advance ₹${advanceAmount} paid via ${MERCHANT_UPI_ID}.`,
+          };
+
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, "0");
+          const mm = String(now.getMinutes()).padStart(2, "0");
+          newLead.bookingTime = `${hh}:${mm}`;
+
+          setLeads([newLead, ...leads]);
+          setConfirmedBooking(newLead);
+
+
+        };
+
+        const buildBookingWhatsAppText = (booking) => {
+          const bal = Math.max(0, (booking.totalFare || 0) - (booking.advancePaid || 0));
+          return [
+            `Booking Successful - BharatYatra Cabs`,
+            `Booking ID: ${booking.id}`,
+            `Passenger: ${booking.customerName} (${booking.phone})`,
+            `Route: ${booking.from} -> ${booking.to} (${booking.tripType})`,
+            `Pickup Date: ${booking.pickupDate}${booking.returnDate ? ` | Return: ${booking.returnDate}` : ""}`,
+            `Vehicle: ${booking.vehicle} (${booking.fuelType || "CNG"})`,
+            `Total Fare: ${formatINR(booking.totalFare)} | Advance Paid: ${formatINR(booking.advancePaid)} | Balance: ${formatINR(bal)}`,
+            `UTR Ref: ${booking.upiRef}`,
+          ].join("\n");
+        };
+
+        const buildDriverSmsText = (lead, dName, dPhone, cNum) =>
+          `BharatYatra SMS: Booking ${lead.id} (${lead.from} to ${lead.to} on ${lead.pickupDate}) - Driver ${dName} (${dPhone}), Cab ${cNum} assigned. Have a safe journey!`;
+
+        const buildCustomerDetailsForDriverSms = (lead, dName, dPhone, cNum) => {
+          const bal = Math.max(0, (lead.totalFare || 0) - (lead.advancePaid || 0));
+          return `BharatYatra Driver Duty ${lead.id}: Customer ${lead.customerName} (${lead.phone}), Route ${lead.from} to ${lead.to} (${lead.tripType}) on ${lead.pickupDate}${
+            lead.bookingTime ? ` at ${lead.bookingTime}` : ""
+          }, ${lead.vehicle} (${lead.fuelType || "CNG"}), Cab ${cNum}, Driver ${dName}. Advance Paid ${formatINR(
+            lead.advancePaid
+          )}, Balance to Collect ${formatINR(bal)}.`;
+        };
+
+        const buildBookingDetailsSmsText = (lead) => {
+          const bal = Math.max(0, (lead.totalFare || 0) - (lead.advancePaid || 0));
+          return `BharatYatra Booking ${lead.id}: ${lead.customerName}, ${lead.from} to ${lead.to} (${lead.tripType}) on ${lead.pickupDate}${
+            lead.bookingTime ? ` at ${lead.bookingTime}` : ""
+          }, ${lead.vehicle} (${lead.fuelType || "CNG"}). Total ${formatINR(
+            lead.totalFare
+          )}, Advance Paid ${formatINR(lead.advancePaid)} (UTR ${lead.upiRef}), Balance ${formatINR(bal)}.`;
+        };
+
+        const handleSendBookingDetailsSms = (lead) => {
+          const smsMsg = buildBookingDetailsSmsText(lead);
+          setSmsToast({
+            bookingId: lead.id,
+            customerName: lead.customerName,
+            customerPhone: lead.phone,
+            message: smsMsg,
+          });
+        };
+
+        const handleClearManualFilters = () => {
+          setSearchQuery("");
+          setDateFilter("");
+          setTimeFilter("All");
+          setTripFilter("All");
+          setStatusFilter("All");
+        };
+
+        const openAssignModal = (lead) => {
+          setAssigningLead(lead);
+          setDriverNameDraft(lead.driverName || "");
+          setDriverPhoneDraft(lead.driverPhone || "");
+          setCabNumberDraft(lead.cabNumber || "");
+          setDriverAssignError("");
+        };
+
+        const handleSaveDriverAssignment = (e) => {
+          e.preventDefault();
+          if (!assigningLead) return;
+          const dName = driverNameDraft.trim();
+          const dPhone = driverPhoneDraft.trim();
+          const cNum = cabNumberDraft.trim().toUpperCase();
+          if (!dName || !dPhone || !cNum) {
+            setDriverAssignError("Please enter Driver Name, Driver Mobile, and Cab Number.");
+            return;
+          }
+
+          const customerSmsMessage = buildDriverSmsText(assigningLead, dName, dPhone, cNum);
+          const driverSmsMessage = buildCustomerDetailsForDriverSms(
+            assigningLead,
+            dName,
+            dPhone,
+            cNum
+          );
+          setLeads(
+            leads.map((l) =>
+              l.id === assigningLead.id
+                ? {
+                    ...l,
+                    driverName: dName,
+                    driverPhone: dPhone,
+                    cabNumber: cNum,
+                    status: "Cab Assigned",
+                    lastSmsSent: customerSmsMessage,
+                    lastDriverSmsSent: driverSmsMessage,
+                  }
+                : l
+            )
+          );
+          setSmsToast({
+            bookingId: assigningLead.id,
+            customerName: assigningLead.customerName,
+            customerPhone: assigningLead.phone,
+            message: customerSmsMessage,
+            driverName: dName,
+            driverPhone: dPhone,
+            driverMessage: driverSmsMessage,
+          });
+          setAssigningLead(null);
+        };
+
+        const handleAdminLogin = (e) => {
+          e.preventDefault();
+          if (
+            adminUsername.trim() === "Rahulavhad" &&
+            adminPass === "Rahul@1607"
+          ) {
+            setIsAdminAuthed(true);
+            setLoginError("");
+            setView("admin");
+          } else {
+            setLoginError("Invalid username or password.");
+          }
+        };
+
+        const updateLeadStatus = (id, status) => {
+          setLeads(leads.map((l) => (l.id === id ? { ...l, status } : l)));
+        };
+
+        const saveLeadNote = () => {
+          if (!editingNoteLead) return;
+          setLeads(
+            leads.map((l) =>
+              l.id === editingNoteLead.id ? { ...l, notes: noteDraft } : l
+            )
+          );
+          setEditingNoteLead(null);
+        };
+
+        const handleDeleteLead = (leadId) => {
+          setLeads((prev) => prev.filter((l) => l.id !== leadId));
+          setDeletingLead(null);
+        };
+
+        const matchesTimeSlot = (timeStr, slot) => {
+          if (slot === "All") return true;
+          if (!timeStr) return false;
+          const [hStr] = timeStr.split(":");
+          const hour = parseInt(hStr, 10);
+          if (Number.isNaN(hour)) return false;
+          if (slot === "Morning") return hour >= 5 && hour < 12;
+          if (slot === "Afternoon") return hour >= 12 && hour < 17;
+          if (slot === "Evening") return hour >= 17 && hour < 21;
+          if (slot === "Night") return hour >= 21 || hour < 5;
+          return true;
+        };
+
+        const filteredLeads = leads.filter((l) => {
+          const matchesQuery =
+            l.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            l.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            l.phone.includes(searchQuery) ||
+            `${l.from} ${l.to}`.toLowerCase().includes(searchQuery.toLowerCase());
+          const matchesStatus =
+            statusFilter === "All" || l.status === statusFilter;
+          const matchesTrip = tripFilter === "All" || l.tripType === tripFilter;
+          const matchesDate = !dateFilter || l.pickupDate === dateFilter;
+          const matchesTime = matchesTimeSlot(l.bookingTime, timeFilter);
+          return (
+            matchesQuery &&
+            matchesStatus &&
+            matchesTrip &&
+            matchesDate &&
+            matchesTime
+          );
+        });
+
+        const kpis = useMemo(() => {
+          const totalBookings = leads.length;
+          const advanceCollected = leads.reduce(
+            (sum, l) => sum + (l.advancePaid || 0),
+            0
+          );
+          const pendingCount = leads.filter(
+            (l) => l.status === "New Lead" || l.status === "Advance Paid"
+          ).length;
+          const completedCount = leads.filter(
+            (l) => l.status === "Trip Completed"
+          ).length;
+          return { totalBookings, advanceCollected, pendingCount, completedCount };
+        }, [leads]);
+
+        return (
+          <div className="min-h-screen flex flex-col">
+            <header className="bg-[#0F172A] text-white sticky top-0 z-40 border-b border-slate-800">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+                <button
+                  onClick={() => setView("customer")}
+                  className="flex items-center gap-2.5 text-left"
+                >
+                  <span className="w-9 h-9 rounded-lg bg-[#EA580C] flex items-center justify-center font-heading font-extrabold text-lg text-white">
+                    BY
+                  </span>
+                  <div>
+                    <span className="font-heading font-extrabold text-lg tracking-tight block leading-none">
+                      BharatYatra
+                    </span>
+                    <span className="text-[11px] text-slate-400 uppercase tracking-widest">
+                      Maharashtra Intercity Cabs
+                    </span>
+                  </div>
+                </button>
+
+                <div className="flex items-center gap-3">
+                  <span className="hidden md:inline-flex items-center gap-1.5 text-xs bg-slate-800 text-emerald-400 px-3 py-1.5 rounded-full font-mono">
+                    UPI: {MERCHANT_UPI_ID}
+                  </span>
+                  {view === "customer" ? (
+                    <button
+                      onClick={() =>
+                        setView(isAdminAuthed ? "admin" : "admin-login")
+                      }
+                      className="text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                    >
+                      Admin Portal
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => setView("customer")}
+                      className="text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg bg-[#EA580C] hover:bg-orange-600 text-white transition"
+                    >
+                      Customer Booking View
+                    </button>
+                  )}
+                </div>
+              </div>
+            </header>
+
+            {view === "customer" && (
+              <main className="flex-1">
+                <section
+                  className="relative bg-[#0B132B] text-white py-10 sm:py-14 px-4 sm:px-6"
+                  style={{
+                    backgroundImage: `linear-gradient(135deg, rgba(11,19,43,0.92) 0%, rgba(15,23,42,0.82) 100%), url('https://images.unsplash.com/photo-1596829568009-bc436aac1b63?auto=format&fit=crop&w=1600&q=80')`,
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                  }}
+                >
+                  <div className="max-w-7xl mx-auto">
+                    <div className="max-w-3xl mb-8">
+                      <span className="inline-block bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full mb-3">
+                        Maharashtra Intercity • CNG & Diesel • ₹419 Driver Allowance Extra
+                      </span>
+                      <h1 className="text-3xl sm:text-5xl font-extrabold leading-tight">
+                        Intercity & Round-Trip Cabs Across Maharashtra.
+                      </h1>
+                      <p className="text-slate-300 mt-3 text-base sm:text-lg">
+                        Book rides between Mumbai, Nashik, Pune, Kolhapur, Nagpur & more.
+                        Pay a ₹500 UPI token ({MERCHANT_UPI_ID}) and pay the balance to
+                        your driver.
+                      </p>
+                    </div>
+
+                    <div className="bg-white text-slate-900 rounded-2xl shadow-2xl p-5 sm:p-6 border border-slate-200">
+                      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <div className="inline-flex rounded-xl bg-slate-100 p-1">
+                            {["One-Way", "Round-Trip"].map((type) => (
+                              <button
+                                key={type}
+                                type="button"
+                                onClick={() => setTripType(type)}
+                                className={`px-4 py-2 rounded-lg text-sm font-bold transition ${
+                                  tripType === type
+                                    ? "bg-[#0F172A] text-white shadow"
+                                    : "text-slate-600 hover:text-slate-900"
+                                }`}
+                              >
+                                {type}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                            <button
+                              type="button"
+                              onClick={() => setFuelType("CNG")}
+                              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+                                fuelType === "CNG"
+                                  ? "bg-emerald-700 text-white shadow"
+                                  : "text-slate-700 hover:text-slate-900"
+                              }`}
+                            >
+                              CNG
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setFuelType("Diesel")}
+                              className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition ${
+                                fuelType === "Diesel"
+                                  ? "bg-[#EA580C] text-white shadow"
+                                  : "text-slate-700 hover:text-slate-900"
+                              }`}
+                            >
+                              Diesel (+₹1/km)
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">
+                          Est. Distance:{" "}
+                          <span className="font-mono font-bold text-slate-900">
+                            {tripMetrics.billedKm} km
+                          </span>{" "}
+                          {tripType === "Round-Trip" &&
+                            `(${tripMetrics.days} Day${
+                              tripMetrics.days > 1 ? "s" : ""
+                            }, min 250 km/day)`}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                            Pickup City (Maharashtra)
+                          </label>
+                          <select
+                            value={fromCity}
+                            onChange={(e) => setFromCity(e.target.value)}
+                            className="w-full h-12 px-3.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-slate-900 focus:outline-none focus:border-[#EA580C]"
+                          >
+                            {CITIES.map((c) => (
+                              <option key={c} value={c}>
+                                {c}, MH
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                            Drop City (Maharashtra)
+                          </label>
+                          <select
+                            value={toCity}
+                            onChange={(e) => setToCity(e.target.value)}
+                            className="w-full h-12 px-3.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-slate-900 focus:outline-none focus:border-[#EA580C]"
+                          >
+                            {CITIES.map((c) => (
+                              <option key={c} value={c}>
+                                {c}, MH
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                            Pickup Date
+                          </label>
+                          <input
+                            type="date"
+                            value={pickupDate}
+                            onChange={(e) => {
+                              setPickupDate(e.target.value);
+                              if (returnDate < e.target.value) {
+                                setReturnDate(e.target.value);
+                              }
+                            }}
+                            className="w-full h-12 px-3.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-slate-900 focus:outline-none focus:border-[#EA580C]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                            {tripType === "Round-Trip"
+                              ? "Return Date"
+                              : "Instant Dispatch"}
+                          </label>
+                          {tripType === "Round-Trip" ? (
+                            <input
+                              type="date"
+                              min={pickupDate}
+                              value={returnDate}
+                              onChange={(e) => setReturnDate(e.target.value)}
+                              className="w-full h-12 px-3.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-slate-900 focus:outline-none focus:border-[#EA580C]"
+                            />
+                          ) : (
+                            <div className="h-12 px-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 flex items-center text-sm font-semibold">
+                              Cab ready in 45 mins
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
+                          Popular MH Routes:
+                        </span>
+                        {POPULAR_CORRIDORS.map((corridor) => (
+                          <button
+                            key={`${corridor.from}-${corridor.to}`}
+                            type="button"
+                            onClick={() => {
+                              setFromCity(corridor.from);
+                              setToCity(corridor.to);
+                            }}
+                            className="text-xs uppercase tracking-wider font-semibold px-3 py-1.5 rounded-full bg-slate-100 hover:bg-orange-50 hover:text-[#EA580C] text-slate-700 border border-slate-200 transition"
+                          >
+                            {corridor.from} → {corridor.to} ({corridor.km} km)
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Fleet + Fare Breakup Section (No Add-ons) */}
+                <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-2">
+                    <div>
+                      <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                        Select Your Maharashtra Cab ({fuelType})
+                      </h2>
+                      <p className="text-slate-600 text-sm sm:text-base">
+                        Transparent intercity rates with compulsory ₹419 driver allowance
+                        extra and highway tolls.
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 bg-[#ECFDF5] text-[#065F46] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold">
+                      Save up to {formatINR(activePricing.savings)} vs Aggregators
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    {FLEET.map((car) => {
+                      const pricing = calculateFare(car);
+                      const isSelected = selectedVehicle.id === car.id;
+                      return (
+                        <div
+                          key={car.id}
+                          onClick={() => setSelectedVehicle(car)}
+                          className={`cursor-pointer rounded-2xl bg-white border-2 transition-all overflow-hidden flex flex-col justify-between ${
+                            isSelected
+                              ? "border-[#EA580C] shadow-xl -translate-y-0.5"
+                              : "border-slate-200 hover:border-slate-300 shadow-sm"
+                          }`}
+                        >
+                          <div>
+                            <div className="relative h-40 bg-slate-100">
+                              <img
+                                src={car.image}
+                                alt={`${car.name} - ${car.models}`}
+                                onError={(e) => {
+                                  if (car.fallbackImage && e.currentTarget.src !== car.fallbackImage) {
+                                    e.currentTarget.src = car.fallbackImage;
+                                  }
+                                }}
+                                className="w-full h-full object-cover"
+                              />
+                              <span className="absolute top-3 left-3 bg-[#0F172A]/90 text-white text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md">
+                                {car.badge}
+                              </span>
+                            </div>
+                            <div className="p-4">
+                              <div className="flex items-center justify-between gap-2">
+                                <h3 className="text-xl font-extrabold text-slate-900">
+                                  {car.name}
+                                </h3>
+                                <span className="font-mono text-xs font-bold bg-slate-100 text-slate-700 px-2 py-1 rounded">
+                                  ₹{pricing.effectivePerKm}/km
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-500 mt-0.5">
+                                {car.models}
+                              </p>
+
+                              <div className="flex items-center gap-3 mt-3 text-xs font-semibold text-slate-700">
+                                <span>{car.seats} Seats</span>
+                                <span>•</span>
+                                <span>{car.bags} Bags</span>
+                                <span>•</span>
+                                <span>{fuelType}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="p-4 pt-3 border-t border-slate-100 bg-slate-50/70">
+                            <div className="flex items-baseline justify-between">
+                              <div>
+                                <span className="text-xs text-slate-400 line-through font-mono mr-2">
+                                  {formatINR(pricing.mmtFare)}
+                                </span>
+                                <span className="text-2xl font-extrabold font-mono text-slate-900 tabular-inr">
+                                  {formatINR(pricing.total)}
+                                </span>
+                              </div>
+                              <span className="text-[11px] font-bold text-[#15803D] bg-emerald-100 px-2 py-0.5 rounded">
+                                Save {formatINR(pricing.savings)}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-slate-500 font-mono mt-1">
+                              Base {formatINR(pricing.baseFare)} + Toll{" "}
+                              {formatINR(pricing.tollAmount)} + Extra{" "}
+                              {formatINR(pricing.extraAmount)}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedVehicle(car);
+                                setConfirmedBooking(null);
+                                setCheckoutOpen(true);
+                              }}
+                              className={`mt-3 w-full py-2.5 rounded-xl font-bold text-sm transition ${
+                                isSelected
+                                  ? "bg-[#EA580C] hover:bg-orange-600 text-white"
+                                  : "bg-[#0F172A] hover:bg-slate-800 text-white"
+                              }`}
+                            >
+                              Book {car.name} (Pay ₹500 Token)
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Fare & Toll Summary Card (No Add-ons) */}
+                  <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                          <div>
+                            <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                              Fuel Type, Driver Allowance Extra & Tolls
+                            </h3>
+                            <p className="text-xs sm:text-sm text-slate-500">
+                              Driver Allowance Extra (₹419) is compulsory on every trip.
+                            </p>
+                          </div>
+
+                          <label className="inline-flex items-center gap-2.5 cursor-pointer bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200">
+                            <input
+                              type="checkbox"
+                              checked={includeTolls}
+                              onChange={(e) => setIncludeTolls(e.target.checked)}
+                              className="w-4 h-4 accent-[#EA580C]"
+                            />
+                            <span className="text-xs sm:text-sm font-bold text-slate-800">
+                              Highway Tolls ({formatINR(activePricing.tollAmount)})
+                            </span>
+                          </label>
+                        </div>
+
+                        <div className="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs sm:text-sm font-extrabold text-slate-900">
+                                Driver Allowance Extra
+                              </span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider bg-amber-600 text-white px-2 py-0.5 rounded">
+                                Compulsory
+                              </span>
+                            </div>
+                            <div className="text-xs text-slate-600 mt-0.5">
+                              Mandatory driver allowance charge applied to all bookings
+                            </div>
+                          </div>
+                          <span className="font-mono text-sm sm:text-base font-extrabold text-slate-900 shrink-0">
+                            +₹{COMPULSORY_DRIVER_ALLOWANCE_EXTRA}
+                          </span>
+                        </div>
+
+                        <div className="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                          <div className="text-xs sm:text-sm font-bold text-slate-800">
+                            Car Fuel Type:{" "}
+                            <span className="font-mono text-[#EA580C]">
+                              {fuelType === "Diesel"
+                                ? `Diesel (+₹1/km → ₹${activePricing.effectivePerKm}/km)`
+                                : `CNG (₹${activePricing.effectivePerKm}/km)`}
+                            </span>
+                          </div>
+                          <div className="inline-flex rounded-lg bg-white p-1 border border-slate-300">
+                            <button
+                              type="button"
+                              onClick={() => setFuelType("CNG")}
+                              className={`px-3 py-1 rounded-md text-xs font-bold ${
+                                fuelType === "CNG"
+                                  ? "bg-emerald-700 text-white"
+                                  : "text-slate-700"
+                              }`}
+                            >
+                              CNG
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setFuelType("Diesel")}
+                              className={`px-3 py-1 rounded-md text-xs font-bold ${
+                                fuelType === "Diesel"
+                                  ? "bg-[#EA580C] text-white"
+                                  : "text-slate-700"
+                              }`}
+                            >
+                              Diesel (+₹1/km)
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Transparent Fare Breakup Card */}
+                    <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-center gap-3 mb-2">
+                          <img
+                            src={selectedVehicle.image}
+                            alt={selectedVehicle.name}
+                            onError={(e) => {
+                              if (
+                                selectedVehicle.fallbackImage &&
+                                e.currentTarget.src !== selectedVehicle.fallbackImage
+                              ) {
+                                e.currentTarget.src = selectedVehicle.fallbackImage;
+                              }
+                            }}
+                            className="w-16 h-11 rounded-lg object-cover border border-slate-200 shrink-0"
+                          />
+                          <div>
+                            <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                              Fare Breakup — {fromCity} → {toCity}
+                            </h3>
+                          </div>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {selectedVehicle.name} • {fuelType} (₹
+                          {activePricing.effectivePerKm}/km) • {tripType} •{" "}
+                          {tripMetrics.billedKm} km
+                        </p>
+
+                        <div className="mt-4 space-y-2.5 text-sm border-t border-b border-slate-100 py-4">
+                          <div className="flex justify-between">
+                            <span className="text-slate-600">
+                              Base Fare ({fuelType}) + Driver Allowance
+                            </span>
+                            <span className="font-mono font-bold text-slate-900">
+                              {formatINR(activePricing.baseFare)}
+                            </span>
+                          </div>
+
+                          <div className="flex justify-between">
+                            <span className="text-slate-600">
+                              Highway / Expressway Tolls
+                            </span>
+                            <span className="font-mono font-bold text-slate-900">
+                              {includeTolls
+                                ? formatINR(activePricing.tollAmount)
+                                : "₹0 (Excluded)"}
+                            </span>
+                          </div>
+
+                          <div className="flex justify-between">
+                            <span className="text-slate-600">
+                              Driver Allowance Extra (Compulsory)
+                            </span>
+                            <span className="font-mono font-bold text-orange-700">
+                              +₹{COMPULSORY_DRIVER_ALLOWANCE_EXTRA}
+                            </span>
+                          </div>
+
+                          <div className="flex justify-between pt-2 border-t border-slate-100 text-base">
+                            <span className="font-extrabold text-slate-900">
+                              Total Estimated Fare
+                            </span>
+                            <span className="font-mono font-extrabold text-slate-900">
+                              {formatINR(activePricing.total)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 bg-[#ECFDF5] border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between">
+                        <div>
+                          <div className="text-xs font-extrabold text-[#065F46]">
+                            You Save {formatINR(activePricing.savings)} vs MakeMyTrip
+                          </div>
+                          <div className="text-[11px] text-emerald-700">
+                            MMT: {formatINR(activePricing.mmtFare)} • Goibibo:{" "}
+                            {formatINR(activePricing.goibiboFare)} • Ola:{" "}
+                            {formatINR(activePricing.olaFare)}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <div className="sticky bottom-0 z-30 bg-[#091E3A] text-white border-t border-blue-900/60 px-4 py-3.5 shadow-2xl">
+                  <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-xs text-blue-200 font-semibold">
+                        {fromCity} → {toCity} • {tripType} • {selectedVehicle.name} •{" "}
+                        {fuelType} (₹{activePricing.effectivePerKm}/km) • Toll{" "}
+                        {formatINR(activePricing.tollAmount)} • Driver Extra ₹
+                        {COMPULSORY_DRIVER_ALLOWANCE_EXTRA}
+                      </div>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-xl sm:text-2xl font-extrabold font-mono text-[#FDE047]">
+                          {formatINR(activePricing.total)}
+                        </span>
+                        <span className="text-xs text-emerald-400 font-semibold">
+                          Pay {formatINR(advanceAmount)} via UPI now •{" "}
+                          {formatINR(balanceToDriver)} to driver
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmedBooking(null);
+                        setUtrError("");
+                        setCheckoutOpen(true);
+                      }}
+                      className="bg-[#EA580C] hover:bg-orange-600 text-white font-bold px-5 py-3 rounded-xl text-sm sm:text-base shadow-lg transition"
+                    >
+                      Proceed to UPI Payment ({formatINR(advanceAmount)})
+                    </button>
+                  </div>
+                </div>
+              </main>
+            )}
+
+            {checkoutOpen && (
+              <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+                <div className="bg-white text-slate-900 rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+                  <div className="bg-[#091E3A] text-white px-6 py-4 flex items-center justify-between">
+                    <div>
+                      <span className="text-[11px] uppercase tracking-wider text-blue-300 font-bold">
+                        Instant Cab Lock • UPI Checkout
+                      </span>
+                      <h3 className="text-lg font-extrabold">
+                        {fromCity} → {toCity} ({selectedVehicle.name} • {fuelType})
+                      </h3>
+                    </div>
+                    <button
+                      onClick={() => setCheckoutOpen(false)}
+                      className="text-slate-300 hover:text-white text-xl font-bold px-2"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  {confirmedBooking ? (
+                    <div className="p-6 text-center">
+                      <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-extrabold mx-auto mb-3">
+                        ✓
+                      </div>
+                      <span className="inline-block bg-emerald-100 text-emerald-800 font-mono text-xs font-bold px-3 py-1 rounded-full mb-2">
+                        Booking ID: {confirmedBooking.id}
+                      </span>
+                      <h4 className="text-2xl font-extrabold text-emerald-800">
+                        Booking Successful!
+                      </h4>
+                      <p className="text-sm text-slate-600 mt-1">
+                        Advance of{" "}
+                        <span className="font-mono font-bold text-slate-900">
+                          {formatINR(confirmedBooking.advancePaid)}
+                        </span>{" "}
+                        recorded (UTR:{" "}
+                        <span className="font-mono font-bold">
+                          {confirmedBooking.upiRef}
+                        </span>
+                        ). Send complete booking details directly via WhatsApp below.
+                      </p>
+
+                      <div className="mt-5 bg-slate-50 rounded-xl p-4 text-left text-xs space-y-1.5 border border-slate-200">
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Fuel Type:</span>
+                          <span className="font-mono font-bold">
+                            {confirmedBooking.fuelType}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Base & Allowance:</span>
+                          <span className="font-mono font-bold">
+                            {formatINR(confirmedBooking.baseFare)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Toll Charges:</span>
+                          <span className="font-mono font-bold">
+                            {formatINR(confirmedBooking.tollCharges)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">
+                            Driver Allowance Extra (Compulsory):
+                          </span>
+                          <span className="font-mono font-bold">
+                            {formatINR(confirmedBooking.extraCharges)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between pt-1 border-t border-slate-200">
+                          <span className="text-slate-700 font-bold">Total Fare:</span>
+                          <span className="font-mono font-bold">
+                            {formatINR(confirmedBooking.totalFare)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Advance Paid:</span>
+                          <span className="font-mono font-bold text-emerald-700">
+                            {formatINR(confirmedBooking.advancePaid)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">
+                            Balance to Driver:
+                          </span>
+                          <span className="font-mono font-bold">
+                            {formatINR(
+                              confirmedBooking.totalFare -
+                                confirmedBooking.advancePaid
+                            )}
+                          </span>
+                        </div>
+                      </div>
+
+
+
+                      <div className="mt-3 flex gap-3">
+                        <button
+                          onClick={() => setCheckoutOpen(false)}
+                          className="flex-1 py-2.5 rounded-xl bg-[#0F172A] text-white font-bold text-sm"
+                        >
+                          Done
+                        </button>
+                        <button
+                          onClick={() => {
+                            setCheckoutOpen(false);
+                            setView(isAdminAuthed ? "admin" : "admin-login");
+                          }}
+                          className="flex-1 py-2.5 rounded-xl border border-slate-300 font-bold text-sm text-slate-700 hover:bg-slate-50"
+                        >
+                          View in Admin Leads
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleConfirmBooking} className="p-6 space-y-4">
+                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs space-y-1">
+                        <div className="flex justify-between">
+                          <span className="text-slate-600">
+                            Base + Allowance ({fuelType} • ₹
+                            {activePricing.effectivePerKm}/km):
+                          </span>
+                          <span className="font-mono font-bold">
+                            {formatINR(activePricing.baseFare)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-600">Toll Charges:</span>
+                          <span className="font-mono font-bold">
+                            {formatINR(activePricing.tollAmount)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-600">
+                            Driver Allowance Extra (Compulsory):
+                          </span>
+                          <span className="font-mono font-bold text-orange-700">
+                            +₹{COMPULSORY_DRIVER_ALLOWANCE_EXTRA}
+                          </span>
+                        </div>
+                        <div className="flex justify-between pt-1 border-t border-slate-200 font-bold text-slate-900">
+                          <span>Total Trip Fare:</span>
+                          <span className="font-mono">
+                            {formatINR(activePricing.total)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                          Choose Advance Token Amount
+                        </label>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => setAdvanceMode("flat500")}
+                            className={`p-3 rounded-xl border-2 text-left transition ${
+                              advanceMode === "flat500"
+                                ? "border-[#EA580C] bg-orange-50"
+                                : "border-slate-200"
+                            }`}
+                          >
+                            <div className="font-mono font-extrabold text-base">
+                              ₹500 Flat Token
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              Pay {formatINR(activePricing.total - 500)} to driver
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setAdvanceMode("percent20")}
+                            className={`p-3 rounded-xl border-2 text-left transition ${
+                              advanceMode === "percent20"
+                                ? "border-[#EA580C] bg-orange-50"
+                                : "border-slate-200"
+                            }`}
+                          >
+                            <div className="font-mono font-extrabold text-base">
+                              20% ({formatINR(Math.max(500, Math.round(activePricing.total * 0.2)))})
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              Priority Express Dispatch
+                            </div>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 flex flex-col sm:flex-row items-center gap-4">
+                        <img
+                          src={qrCodeUrl}
+                          alt={`UPI QR for ${MERCHANT_UPI_ID}`}
+                          className="w-32 h-32 rounded-lg border border-slate-300 bg-white p-1"
+                        />
+                        <div className="flex-1 text-center sm:text-left">
+                          <span className="inline-block bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2 py-0.5 rounded mb-1">
+                            Scan with GPay / PhonePe / Paytm
+                          </span>
+                          <div className="font-mono font-extrabold text-sm text-slate-900">
+                            {MERCHANT_UPI_ID}
+                          </div>
+                          <div className="text-xs text-slate-500 mt-0.5">
+                            Payable Now:{" "}
+                            <span className="font-mono font-bold text-slate-900">
+                              {formatINR(advanceAmount)}
+                            </span>
+                          </div>
+
+                          <div className="mt-2.5 flex flex-wrap justify-center sm:justify-start gap-2">
+                            <button
+                              type="button"
+                              onClick={handleCopyUpi}
+                              className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100"
+                            >
+                              {copiedUpi ? "Copied!" : "Copy UPI ID"}
+                            </button>
+                            <a
+                              href={upiDeepLink}
+                              className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#0284C7] text-white hover:bg-sky-700"
+                            >
+                              Open UPI App
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">
+                            Passenger Full Name *
+                          </label>
+                          <input
+                            required
+                            type="text"
+                            placeholder="e.g. Rahul Avhad"
+                            value={customerName}
+                            onChange={(e) => setCustomerName(e.target.value)}
+                            className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-600 mb-1">
+                            WhatsApp / Mobile Number *
+                          </label>
+                          <input
+                            required
+                            type="tel"
+                            placeholder="+91 98XXXXXXXX"
+                            value={customerPhone}
+                            onChange={(e) => setCustomerPhone(e.target.value)}
+                            className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-600 mb-1">
+                          UPI Transaction / UTR Reference *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          minLength={6}
+                          placeholder="Enter UPI UTR / Ref No. (mandatory)"
+                          value={utrInput}
+                          onChange={(e) => {
+                            setUtrInput(e.target.value);
+                            if (utrError) setUtrError("");
+                          }}
+                          className={`w-full h-10 px-3 rounded-lg border text-sm font-mono ${
+                            utrError
+                              ? "border-red-500 bg-red-50/50"
+                              : "border-slate-300"
+                          }`}
+                        />
+                        {utrError && (
+                          <p className="text-xs font-semibold text-red-600 mt-1">
+                            {utrError}
+                          </p>
+                        )}
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full py-3 rounded-xl bg-[#EA580C] hover:bg-orange-600 text-white font-extrabold text-sm shadow-lg transition"
+                      >
+                        Confirm Booking & Generate Ticket ({formatINR(advanceAmount)})
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {view === "admin-login" && (
+              <main className="flex-1 flex items-center justify-center p-4 bg-slate-100">
+                <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 p-6 sm:p-8">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#EA580C]">
+                    Dispatch Control Tower
+                  </span>
+                  <h2 className="text-2xl font-extrabold text-slate-900 mt-1">
+                    Admin Portal Sign In
+                  </h2>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Manage intercity booking leads, UPI collections, and cab
+                    assignments.
+                  </p>
+
+                  <form onSubmit={handleAdminLogin} className="mt-6 space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">
+                        Admin Username
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={adminUsername}
+                        onChange={(e) => setAdminUsername(e.target.value)}
+                        placeholder="Enter username"
+                        className="w-full h-11 px-3.5 rounded-xl border border-slate-300 text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-slate-600 mb-1">
+                        Password
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        value={adminPass}
+                        onChange={(e) => setAdminPass(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full h-11 px-3.5 rounded-xl border border-slate-300 text-sm"
+                      />
+                    </div>
+
+                    {loginError && (
+                      <p className="text-xs font-semibold text-red-600">
+                        {loginError}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="w-full py-3 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-sm transition"
+                    >
+                      Access Control Tower
+                    </button>
+                  </form>
+                </div>
+              </main>
+            )}
+
+            {view === "admin" && isAdminAuthed && (
+              <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+                <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+                  <div>
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                      Leads & Dispatch Control Tower
+                    </h1>
+                    <p className="text-sm text-slate-500">
+                      UPI Merchant Account:{" "}
+                      <span className="font-mono font-bold text-slate-800">
+                        {MERCHANT_UPI_ID}
+                      </span>
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setIsAdminAuthed(false);
+                      setView("admin-login");
+                    }}
+                    className="text-xs font-bold px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <span className="text-xs font-bold uppercase text-slate-400">
+                      Total Bookings
+                    </span>
+                    <div className="text-2xl sm:text-3xl font-extrabold font-mono text-slate-900 mt-1">
+                      {kpis.totalBookings}
+                    </div>
+                  </div>
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <span className="text-xs font-bold uppercase text-slate-400">
+                      Advance Collected
+                    </span>
+                    <div className="text-2xl sm:text-3xl font-extrabold font-mono text-emerald-700 mt-1">
+                      {formatINR(kpis.advanceCollected)}
+                    </div>
+                  </div>
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <span className="text-xs font-bold uppercase text-slate-400">
+                      Active / Pending
+                    </span>
+                    <div className="text-2xl sm:text-3xl font-extrabold font-mono text-amber-600 mt-1">
+                      {kpis.pendingCount}
+                    </div>
+                  </div>
+                  <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                    <span className="text-xs font-bold uppercase text-slate-400">
+                      Trips Completed
+                    </span>
+                    <div className="text-2xl sm:text-3xl font-extrabold font-mono text-sky-700 mt-1">
+                      {kpis.completedCount}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white p-4 rounded-2xl border border-slate-200 mb-5 flex flex-wrap gap-3 items-center justify-between">
+                  <input
+                    type="text"
+                    placeholder="Search Booking ID, Name, Phone, or City..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="flex-1 min-w-[220px] h-10 px-3.5 rounded-xl border border-slate-300 text-sm"
+                  />
+
+                  <div className="flex flex-wrap gap-2 items-center">
+                    <input
+                      type="date"
+                      value={dateFilter}
+                      onChange={(e) => setDateFilter(e.target.value)}
+                      aria-label="Filter by Pickup Date"
+                      className="h-10 px-3 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700"
+                    />
+
+                    <select
+                      value={timeFilter}
+                      onChange={(e) => setTimeFilter(e.target.value)}
+                      aria-label="Filter by Booking Time Slot"
+                      className="h-10 px-3 rounded-xl border border-slate-300 text-sm font-semibold"
+                    >
+                      <option value="All">All Times</option>
+                      <option value="Morning">Morning (05:00–11:59)</option>
+                      <option value="Afternoon">Afternoon (12:00–16:59)</option>
+                      <option value="Evening">Evening (17:00–20:59)</option>
+                      <option value="Night">Night (21:00–04:59)</option>
+                    </select>
+
+                    <select
+                      value={tripFilter}
+                      onChange={(e) => setTripFilter(e.target.value)}
+                      className="h-10 px-3 rounded-xl border border-slate-300 text-sm font-semibold"
+                    >
+                      <option value="All">All Trip Types</option>
+                      <option value="One-Way">One-Way</option>
+                      <option value="Round-Trip">Round-Trip</option>
+                    </select>
+
+                    <select
+                      value={statusFilter}
+                      onChange={(e) => setStatusFilter(e.target.value)}
+                      className="h-10 px-3 rounded-xl border border-slate-300 text-sm font-semibold"
+                    >
+                      <option value="All">All Statuses</option>
+                      <option value="New Lead">New Lead</option>
+                      <option value="Advance Paid">Advance Paid</option>
+                      <option value="Cab Assigned">Cab Assigned</option>
+                      <option value="Trip Completed">Trip Completed</option>
+                      <option value="Cancelled">Cancelled</option>
+                    </select>
+
+                    <button
+                      type="button"
+                      onClick={handleClearManualFilters}
+                      className="h-10 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+
+                {smsToast && (
+                  <div className="mb-5 rounded-2xl bg-emerald-50 border border-emerald-300 p-4 space-y-3 shadow-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
+                          SMS Ready for Customer ({smsToast.customerName} • {smsToast.customerPhone})
+                        </div>
+                        <div className="text-sm font-semibold text-slate-800 mt-1">
+                          {smsToast.message}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={`sms:${smsToast.customerPhone.replace(/[^+0-9]/g, "")}?body=${encodeURIComponent(
+                            smsToast.message
+                          )}`}
+                          className="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800"
+                        >
+                          SMS to Customer
+                        </a>
+                        <button
+                          onClick={() => setSmsToast(null)}
+                          className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200 text-slate-700"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+
+                    {smsToast.driverMessage && smsToast.driverPhone && (
+                      <div className="pt-3 border-t border-emerald-200 flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <div className="text-xs font-extrabold uppercase tracking-wider text-sky-900">
+                            Customer Details SMS for Driver ({smsToast.driverName || "Driver"} • {smsToast.driverPhone})
+                          </div>
+                          <div className="text-sm font-semibold text-slate-800 mt-1">
+                            {smsToast.driverMessage}
+                          </div>
+                        </div>
+                        <a
+                          href={`sms:${smsToast.driverPhone.replace(/[^+0-9]/g, "")}?body=${encodeURIComponent(
+                            smsToast.driverMessage
+                          )}`}
+                          className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#0F172A] text-white hover:bg-slate-800"
+                        >
+                          SMS to Driver
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <th className="py-3.5 px-4">Booking ID</th>
+                        <th className="py-3.5 px-4">Customer</th>
+                        <th className="py-3.5 px-4">Route & Date</th>
+                        <th className="py-3.5 px-4">Driver & Cab</th>
+                        <th className="py-3.5 px-4">Fare / Toll & Extra</th>
+                        <th className="py-3.5 px-4">Status</th>
+                        <th className="py-3.5 px-4">Actions & Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {filteredLeads.map((lead) => (
+                        <tr key={lead.id} className="hover:bg-slate-50/70">
+                          <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
+                            {lead.id}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="font-bold text-slate-900">
+                              {lead.customerName}
+                            </div>
+                            <div className="text-xs text-slate-500 font-mono">
+                              {lead.phone}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="font-bold text-slate-800">
+                              {lead.from} → {lead.to}
+                            </div>
+                            <div className="text-xs text-slate-500 font-mono">
+                              {lead.tripType} • {lead.pickupDate}
+                              {lead.bookingTime ? ` • ${lead.bookingTime}` : ""}
+                            </div>
+                            <div className="text-xs text-slate-600 font-semibold mt-0.5">
+                              {lead.vehicle} ({lead.fuelType || "CNG"})
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            {lead.driverName ? (
+                              <div>
+                                <div className="font-bold text-slate-900">
+                                  {lead.driverName}
+                                </div>
+                                <div className="text-xs font-mono text-slate-600">
+                                  {lead.driverPhone}
+                                </div>
+                                <div className="text-xs font-mono font-bold text-emerald-700 mt-0.5">
+                                  {lead.cabNumber}
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-1 rounded">
+                                Not Assigned
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => openAssignModal(lead)}
+                              className="mt-2 block text-xs font-bold px-3 py-1.5 rounded-lg bg-[#EA580C] hover:bg-orange-600 text-white transition"
+                            >
+                              {lead.driverName ? "Reassign Driver & SMS" : "Assign Driver & SMS"}
+                            </button>
+                            {lead.driverName && lead.driverPhone && (
+                              <a
+                                href={`sms:${lead.driverPhone.replace(/[^+0-9]/g, "")}?body=${encodeURIComponent(
+                                  buildCustomerDetailsForDriverSms(
+                                    lead,
+                                    lead.driverName,
+                                    lead.driverPhone,
+                                    lead.cabNumber || ""
+                                  )
+                                )}`}
+                                className="mt-1.5 inline-block text-xs font-bold text-sky-800 hover:underline"
+                              >
+                                Send Customer SMS to Driver
+                              </a>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="font-mono font-bold text-slate-900">
+                              Total: {formatINR(lead.totalFare)}
+                            </div>
+                            <div className="text-[11px] font-mono text-slate-500">
+                              Toll: {formatINR(lead.tollCharges || 0)} • Extra:{" "}
+                              {formatINR(lead.extraCharges || 0)}
+                            </div>
+                            <div className="text-xs font-mono text-emerald-700 font-semibold">
+                              Paid: {formatINR(lead.advancePaid)} ({lead.upiRef})
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <select
+                              value={lead.status}
+                              onChange={(e) =>
+                                updateLeadStatus(lead.id, e.target.value)
+                              }
+                              className="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
+                            >
+                              <option value="New Lead">New Lead</option>
+                              <option value="Advance Paid">Advance Paid</option>
+                              <option value="Cab Assigned">Cab Assigned</option>
+                              <option value="Trip Completed">
+                                Trip Completed
+                              </option>
+                              <option value="Cancelled">Cancelled</option>
+                            </select>
+                          </td>
+                          <td className="py-3.5 px-4 space-y-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleSendBookingDetailsSms(lead)}
+                              className="inline-block text-xs font-bold text-emerald-700 hover:underline"
+                            >
+                              Send Booking SMS
+                            </button>
+                            <button
+                              onClick={() => {
+                                setEditingNoteLead(lead);
+                                setNoteDraft(lead.notes || "");
+                              }}
+                              className="text-xs font-semibold text-sky-700 hover:underline text-left max-w-[200px] truncate block"
+                            >
+                              {lead.notes || "+ Add driver note"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingLead(lead)}
+                              className="inline-block text-xs font-bold text-red-600 hover:text-red-700 hover:underline"
+                            >
+                              Delete Booking
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {assigningLead && (
+                  <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+                    <form
+                      onSubmit={handleSaveDriverAssignment}
+                      className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4"
+                    >
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#EA580C]">
+                          Driver Dispatch & Customer SMS
+                        </span>
+                        <h3 className="font-extrabold text-lg text-slate-900">
+                          Assign Driver — {assigningLead.id}
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          Customer: {assigningLead.customerName} ({assigningLead.phone})
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Driver Full Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={driverNameDraft}
+                          onChange={(e) => setDriverNameDraft(e.target.value)}
+                          placeholder="e.g. Suresh Jadhav"
+                          className="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Driver Mobile Number *
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          value={driverPhoneDraft}
+                          onChange={(e) => setDriverPhoneDraft(e.target.value)}
+                          placeholder="+91 98XXXXXXXX"
+                          className="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-mono"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Cab Registration Number *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={cabNumberDraft}
+                          onChange={(e) => setCabNumberDraft(e.target.value)}
+                          placeholder="e.g. MH 15 AB 1234"
+                          className="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-mono uppercase"
+                        />
+                      </div>
+
+                      {driverAssignError && (
+                        <p className="text-xs font-semibold text-red-600">
+                          {driverAssignError}
+                        </p>
+                      )}
+
+                      <div className="flex justify-end gap-2 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setAssigningLead(null)}
+                          className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="px-4 py-2 rounded-xl text-sm font-bold bg-[#EA580C] hover:bg-orange-600 text-white"
+                        >
+                          Assign Driver & Send SMS
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                )}
+
+                {editingNoteLead && (
+                  <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl">
+                      <h3 className="font-extrabold text-lg">
+                        Dispatch Notes — {editingNoteLead.id}
+                      </h3>
+                      <textarea
+                        rows={4}
+                        value={noteDraft}
+                        onChange={(e) => setNoteDraft(e.target.value)}
+                        className="w-full mt-3 p-3 rounded-xl border border-slate-300 text-sm"
+                        placeholder="Enter cab number, driver phone, or pickup notes..."
+                      />
+                      <div className="mt-4 flex justify-end gap-2">
+                        <button
+                          onClick={() => setEditingNoteLead(null)}
+                          className="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={saveLeadNote}
+                          className="px-4 py-2 rounded-lg text-sm font-bold bg-[#0F172A] text-white"
+                        >
+                          Save Note
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {deletingLead && (
+                  <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-red-600">
+                        Confirm Removal
+                      </span>
+                      <h3 className="font-extrabold text-lg text-slate-900 mt-1">
+                        Delete Booking {deletingLead.id}?
+                      </h3>
+                      <p className="text-sm text-slate-600 mt-2">
+                        Passenger: <span className="font-bold text-slate-900">{deletingLead.customerName}</span> ({deletingLead.from} → {deletingLead.to}). This will permanently remove the booking from your portal list.
+                      </p>
+                      <div className="mt-5 flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDeletingLead(null)}
+                          className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteLead(deletingLead.id)}
+                          className="px-4 py-2 rounded-xl text-sm font-bold bg-red-600 hover:bg-red-700 text-white"
+                        >
+                          Delete Booking
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </main>
+            )}
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
